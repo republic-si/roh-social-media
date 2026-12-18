@@ -2,7 +2,7 @@
 """Gate for the public slide repo: only approved carousel JPGs may live here.
 
 Allowed: README.md, check.py, .gitignore, .github/workflows/check.yml, .githooks/pre-push and
-posts/<sauce id>/<10-hex artifact>/01.jpg..04.jpg, each a real 1080x1350 baseline/progressive
+posts/<sauce id>/<10-hex artifact>/01.jpg..05.jpg (four-slide posts from before 2026-12-18 stay valid), each a real 1080x1350 baseline/progressive
 JPEG under 2 MB. Anything else fails. No dependencies, so it runs the same locally and in CI.
 """
 import re
@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 FIXED = {"README.md", "check.py", ".gitignore", ".github/workflows/check.yml", ".githooks/pre-push"}
-SLIDE = re.compile(r"posts/\d{1,6}/[0-9a-f]{10}/0[1-4]\.jpg")
+SLIDE = re.compile(r"posts/\d{1,6}/[0-9a-f]{10}/0[1-5]\.jpg")
 MAX_BYTES = 2_000_000
 SIZE = (1080, 1350)
 
@@ -57,8 +57,9 @@ def main():
     for name in filter(SLIDE.fullmatch, files):
         folders.setdefault(name.rsplit("/", 1)[0], set()).add(name[-6:])
     for folder, slides in folders.items():
-        if slides != {"01.jpg", "02.jpg", "03.jpg", "04.jpg"}:
-            problems.append(f"{folder}: needs exactly slides 01-04, has {sorted(slides)}")
+        four = {"01.jpg", "02.jpg", "03.jpg", "04.jpg"}
+        if slides not in (four, four | {"05.jpg"}):
+            problems.append(f"{folder}: needs exactly slides 01-05 (or 01-04), has {sorted(slides)}")
     if problems:
         print("Blocked:\n  " + "\n  ".join(problems))
         sys.exit(1)
